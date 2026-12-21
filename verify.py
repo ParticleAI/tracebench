@@ -52,6 +52,7 @@ def inventory():
     names.update("parallel/" + name for name in (
         "graphs.json", "overlap.json",
     ))
+    names.add("patches/sglang-v1.0.0-sim-acc-rates.diff")
     names.update("sessions/" + name for name in (
         "index.json", "particle.json.gz", "pressure.json.gz", "reference.json.gz",
         "sections.json.gz", "selection.json", "sources.json",
@@ -75,7 +76,7 @@ def verify_files(root):
                 and hashlib.sha256(path.read_bytes()).hexdigest() == digest, "checksum mismatch")
         checked.add(name)
     require(checked == required, "incomplete inventory")
-    for subdir in ("data", "editions", "parallel", "sessions"):
+    for subdir in ("data", "editions", "parallel", "patches", "sessions"):
         directory = root / subdir
         require(not directory.is_symlink(), "unexpected data link")
         actual = {p.name for p in directory.iterdir() if p.name != ".DS_Store"}

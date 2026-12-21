@@ -43,6 +43,27 @@ This requests observed histograms during replay. For a stream, the details can a
 - With `--simulate-acceptance`, the runner also sends `custom_params.sim_acc_rates`, `sim_acc_seed` and `sim_acc_occurrence`. This requires a server extension that samples from those per-position survival probabilities. Stock endpoints may reject or ignore these controls. This client cannot force an engine's verifier to accept tokens. The mode records a request for simulation. Independently check the server configuration. Matching observed histograms establish agreement within tolerance, not how it was achieved.
 - Use the same calibration file and control mode on both sides. Results retain no model or drafter identifier. Record the exact engine, model, drafter, depth and hardware separately. Natural, simulated and uncalibrated runs answer different questions.
 
+### Engine setup for simulated acceptance
+
+TraceBench never starts or patches the model server. When running hashed numeric prompts with speculative decoding, choose one of three engine setups and document which one was used:
+
+- **Unmodified engines (native verification):** omit `--simulate-acceptance` and `--spec-profile`. Both stock SGLang and stock vLLM run their native drafter/verifier on the synthetic token stream (no patch required, but acceptance lengths will differ from natural text).
+- **SGLang (`v1.0.0` — patch included):** stock SGLang's `SGLANG_SIMULATE_ACC_LEN` only samples a two-point `{floor, ceil}` split (`match-expected`), which does not match a full acceptance histogram. Apply [`patches/sglang-v1.0.0-sim-acc-rates.diff`](../patches/sglang-v1.0.0-sim-acc-rates.diff) to an SGLang `v1.0.0` checkout before starting the server:
+
+  ```sh
+  git -C /path/to/sglang apply /path/to/tracebench/patches/sglang-v1.0.0-sim-acc-rates.diff
+  ```
+
+  Then launch SGLang with `SGLANG_SIMULATE_ACC_LEN=<mean_tokens_per_step>`, `SGLANG_SIMULATE_ACC_METHOD=per-position`, `SGLANG_SIMULATE_ACC_TOKEN_MODE=real-draft-token`, and `SGLANG_SIMULATE_ACC_RATES=<comma-separated target.survival from acceptance.json>` (or pass `--spec-profile acceptance.json --simulate-acceptance` to forward `custom_params.sim_acc_rates` per request on DSpark).
+- **vLLM (`v0.35.0+` — no patch required for server-side simulation):** stock vLLM already supports full per-position survival curves via `--speculative-config` (`rejection_sample_method: "synthetic"` and `synthetic_acceptance_rates` set to `target.survival` from `acceptance.json`):
+
+  ```sh
+  vllm serve "$MODEL" --speculative-config \
+    '{"method":"<method>","num_speculative_tokens":5,"rejection_sample_method":"synthetic","synthetic_acceptance_rates":[0.80,0.60,0.44,0.32,0.22]}'
+  ```
+
+  Omit `--simulate-acceptance` on the TraceBench client (stock vLLM does not parse `custom_params.sim_acc_rates`), and omit `--spec-profile` unless the server emits SGLang-compatible `sglext.spec_tokens_details` receipts; verify observed acceptance via `--metrics-url`.
+
 ## 2. Exercise chat templates and routing
 
 A URL ending in `/chat/completions` selects chat mode. A URL ending in `/completions` without the chat component selects numeric mode. Chat mode projects the deterministic prefix paths onto synthetic text and exercises the server's template and tokenizer.

@@ -1,0 +1,175 @@
+diff --git a/python/sglang/srt/environ.py b/python/sglang/srt/environ.py
+index 11f058b..836d4e8 100644
+--- a/python/sglang/srt/environ.py
++++ b/python/sglang/srt/environ.py
+@@ -566,6 +566,7 @@ class Envs:
+     SGLANG_SIMULATE_ACC_LEN = EnvFloat(-1)
+     SGLANG_SIMULATE_ACC_METHOD = EnvStr("match-expected")
+     SGLANG_SIMULATE_ACC_TOKEN_MODE = EnvStr("fixed")
++    SGLANG_SIMULATE_ACC_RATES = EnvStr("")
+     # DSpark opt-in: with SGLANG_SIMULATE_ACC_LEN set, temperature-only sampling requests
+     # run the greedy draft/accept path and only the bonus token is temperature-sampled.
+     SGLANG_SIMULATE_ACC_GREEDY = EnvBool(False)
+diff --git a/python/sglang/srt/speculative/dspark_components/dspark_verify.py b/python/sglang/srt/speculative/dspark_components/dspark_verify.py
+index 1e77762..9a671dd 100644
+--- a/python/sglang/srt/speculative/dspark_components/dspark_verify.py
++++ b/python/sglang/srt/speculative/dspark_components/dspark_verify.py
+@@ -237,14 +237,22 @@ class TargetVerifyExecutor:
+             simulated_bonus_seed=self._simulated_bonus_seed,
+         )
+ 
+-    def begin_simulated_step(self) -> None:
++    def begin_simulated_step(self, reqs=None) -> None:
+         """Draw this step's SGLANG_SIMULATE_ACC_LEN correct length and bonus seed,
+         before the target verify, so the folded accept in the graph applies them too."""
+         if self._simulated_correct_len is None:
+             return
++        from sglang.srt.speculative.spec_utils import resolve_batch_sim_acc_rates
++
+         rng = self._simulated_acc_len_rng
++        req_rates = resolve_batch_sim_acc_rates(reqs, self.gamma)
++        method = "per-position" if req_rates is not None else SIMULATE_ACC_METHOD
+         simulated_acc_len = sample_simulated_acc_len(
+-            self._simulate_acc_len, SIMULATE_ACC_METHOD, self.gamma + 1, generator=rng
++            self._simulate_acc_len,
++            method,
++            self.gamma + 1,
++            generator=rng,
++            rates=req_rates,
+         )
+         self._simulated_correct_len.fill_(simulated_acc_len - 1)
+         self._simulated_bonus_seed = int(torch.randint(0, 2**31, (1,), generator=rng))
+diff --git a/python/sglang/srt/speculative/dspark_components/dspark_worker_v2.py b/python/sglang/srt/speculative/dspark_components/dspark_worker_v2.py
+index 9be5bb2..c001135 100644
+--- a/python/sglang/srt/speculative/dspark_components/dspark_worker_v2.py
++++ b/python/sglang/srt/speculative/dspark_components/dspark_worker_v2.py
+@@ -1058,7 +1058,9 @@ class DSparkWorkerV2(BaseSpecWorker):
+                 sampling_info = None
+         if self._sim_draw_ahead:
+             self._begin_simulated_step_ahead(
+-                bs=bs, simulate_bonus_sampling_info=simulate_bonus_sampling_info
++                bs=bs,
++                simulate_bonus_sampling_info=simulate_bonus_sampling_info,
++                reqs=getattr(batch, "reqs", None),
+             )
+         with self._draft_context(), self._observers.segment(InfoSegment.DRAFT):
+             proposal = self._proposer.propose(
+@@ -1137,7 +1139,7 @@ class DSparkWorkerV2(BaseSpecWorker):
+             and not batch.has_grammar
+         )
+         if not self._sim_draw_ahead:
+-            self._verify_executor.begin_simulated_step()
++            self._verify_executor.begin_simulated_step(reqs=getattr(batch, "reqs", None))
+             if fold_eligible and self._verify_executor.verify_epilogue.simulate_fold:
+                 self._verify_executor.verify_epilogue.begin_sim_bonus(
+                     bs,
+@@ -1439,11 +1441,13 @@ class DSparkWorkerV2(BaseSpecWorker):
+             logger.info("Seq lens and bonus relayed by the verify graph (first step).")
+         return relay
+ 
+-    def _begin_simulated_step_ahead(self, *, bs: int, simulate_bonus_sampling_info):
++    def _begin_simulated_step_ahead(
++        self, *, bs: int, simulate_bonus_sampling_info, reqs=None
++    ):
+         """Issued before the draft launch (neither write depends on it); a step that
+         turns out not fold-eligible ignores the sim bonus buffers."""
+         executor = self._verify_executor
+-        executor.begin_simulated_step()
++        executor.begin_simulated_step(reqs=reqs)
+         epilogue = executor.verify_epilogue
+         if epilogue is not None and epilogue.simulate_fold:
+             epilogue.begin_sim_bonus(
+diff --git a/python/sglang/srt/speculative/spec_utils.py b/python/sglang/srt/speculative/spec_utils.py
+index 2fc4d10..1c976b4 100644
+--- a/python/sglang/srt/speculative/spec_utils.py
++++ b/python/sglang/srt/speculative/spec_utils.py
+@@ -312,6 +312,7 @@ def scatter_draft_probs_to_target_vocab(
+ SIMULATE_ACC_LEN = envs.SGLANG_SIMULATE_ACC_LEN.get()  # turn off if < 0
+ SIMULATE_ACC_METHOD = envs.SGLANG_SIMULATE_ACC_METHOD.get()
+ SIMULATE_ACC_TOKEN_MODE = envs.SGLANG_SIMULATE_ACC_TOKEN_MODE.get()
++SIMULATE_ACC_RATES = envs.SGLANG_SIMULATE_ACC_RATES.get()
+ 
+ # XORed into the server seed so these draws differ from other samplers'.
+ _SIM_ACC_LEN_DOMAIN = 0x0F3D6B8C2A915E47
+@@ -585,11 +586,49 @@ def select_top_k_tokens(
+     )
+ 
+ 
++def parse_simulated_acc_rates(raw, depth: int) -> list[float]:
++    """Parse and validate monotone per-position survival rates [p_1, ..., p_depth]."""
++    if isinstance(raw, str):
++        parts = [p.strip() for p in raw.split(",") if p.strip()]
++        values = [float(p) for p in parts]
++    elif isinstance(raw, (list, tuple)):
++        values = [float(x) for x in raw]
++    else:
++        raise ValueError(f"Invalid simulated acceptance rates: {raw!r}")
++    if len(values) != depth:
++        raise ValueError(
++            f"Expected {depth} per-position acceptance rates, got {len(values)}."
++        )
++    prev = 1.0
++    for i, rate in enumerate(values):
++        if not (0.0 <= rate <= 1.0):
++            raise ValueError(f"sim_acc_rates[{i}]={rate} out of [0, 1].")
++        if rate > prev + 1e-6:
++            raise ValueError(
++                f"sim_acc_rates must be non-increasing (index {i}: {rate} > {prev})."
++            )
++        prev = rate
++    return values
++
++
++def resolve_batch_sim_acc_rates(reqs, depth: int) -> Optional[list[float]]:
++    """Read per-request `custom_params['sim_acc_rates']` when provided by TraceBench."""
++    if not reqs:
++        return None
++    for req in reqs:
++        sp = getattr(req, "sampling_params", None)
++        cp = getattr(sp, "custom_params", None) if sp is not None else None
++        if isinstance(cp, dict) and cp.get("sim_acc_rates") is not None:
++            return parse_simulated_acc_rates(cp["sim_acc_rates"], depth)
++    return None
++
++
+ def sample_simulated_acc_len(
+     simulate_acc_len: float,
+     simulate_acc_method: str,
+     max_len: int,
+     generator: Optional[torch.Generator] = None,
++    rates: Optional[list[float]] = None,
+ ) -> int:
+     """Sample a simulated acceptance length in [1, max_len]."""
+     if simulate_acc_method == "multinomial":
+@@ -620,11 +659,30 @@ def sample_simulated_acc_len(
+             probs = torch.tensor([weight_lower, weight_upper], device="cpu")
+             sampled_index = torch.multinomial(probs, num_samples=1, generator=generator)
+             simulate_acc_len = lower if sampled_index == 0 else upper
++    elif simulate_acc_method == "per-position":
++        depth = max(1, int(max_len) - 1)
++        if rates is None:
++            raw = envs.SGLANG_SIMULATE_ACC_RATES.get() or SIMULATE_ACC_RATES
++            if not raw:
++                raise ValueError(
++                    "SGLANG_SIMULATE_ACC_METHOD=per-position requires "
++                    "SGLANG_SIMULATE_ACC_RATES or custom_params['sim_acc_rates']."
++                )
++            rates = parse_simulated_acc_rates(raw, depth)
++        else:
++            rates = parse_simulated_acc_rates(rates, depth)
++        u = float(torch.rand((1,), generator=generator, device="cpu").item())
++        accepted = 0
++        for r in rates:
++            if u < r:
++                accepted += 1
++            else:
++                break
++        simulate_acc_len = 1 + accepted
+     else:
+         raise ValueError(f"Invalid simulate_acc_method: {simulate_acc_method}")
+     return int(simulate_acc_len)
+ 
+-
+ def generate_simulated_accept_index(
+     accept_index,
+     predict,
