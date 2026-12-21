@@ -1,0 +1,283 @@
+{
+  "version": "1.0.0",
+  "schema": 1,
+  "block_size": 64,
+  "seed": 20261217,
+  "windows": [
+    {
+      "window": 1,
+      "first_episode": 1,
+      "episodes": 189,
+      "requests": 5116,
+      "nodes": 5202,
+      "max_context": 340398,
+      "input_tokens": 472498629,
+      "output_tokens": 4133395,
+      "sha256": "f784206b557574335e86e4008758a7898b2bab9017f730855a967b36b686457b"
+    },
+    {
+      "window": 2,
+      "first_episode": 190,
+      "episodes": 214,
+      "requests": 6445,
+      "nodes": 6581,
+      "max_context": 494697,
+      "input_tokens": 545046167,
+      "output_tokens": 4711652,
+      "sha256": "b85ce34e799da360a6db8029123373ff023d12c664c2bf96bc132db202e929a8"
+    },
+    {
+      "window": 3,
+      "first_episode": 404,
+      "episodes": 116,
+      "requests": 2645,
+      "nodes": 2704,
+      "max_context": 237913,
+      "input_tokens": 169638274,
+      "output_tokens": 2057787,
+      "sha256": "2f5471acdeffb29502788bc45bca15cb8e1c33ef6cba09a1c7a58de45a3ceb1f"
+    },
+    {
+      "window": 4,
+      "first_episode": 520,
+      "episodes": 13,
+      "requests": 136,
+      "nodes": 142,
+      "max_context": 118094,
+      "input_tokens": 6549154,
+      "output_tokens": 123699,
+      "sha256": "7f91809d0b2f9db2acc38ba08bd50c25090434c1fc7bcc3c5a543f12b0a687cc"
+    },
+    {
+      "window": 5,
+      "first_episode": 533,
+      "episodes": 148,
+      "requests": 3469,
+      "nodes": 3547,
+      "max_context": 382457,
+      "input_tokens": 296782433,
+      "output_tokens": 3255270,
+      "sha256": "19401f839a50439c7ee040b92b4161fb936621a55f4a98fc0fb5cda3a22a775d"
+    },
+    {
+      "window": 6,
+      "first_episode": 681,
+      "episodes": 120,
+      "requests": 2768,
+      "nodes": 2828,
+      "max_context": 396203,
+      "input_tokens": 229528170,
+      "output_tokens": 2849576,
+      "sha256": "32bb7aeb4e051bd8ec98d2c528cb0e2b81fdfa646d3daccbf2ca84581a371e7d"
+    },
+    {
+      "window": 7,
+      "first_episode": 801,
+      "episodes": 13,
+      "requests": 137,
+      "nodes": 145,
+      "max_context": 197495,
+      "input_tokens": 8411692,
+      "output_tokens": 105092,
+      "sha256": "07dd987cd1b5f217f285397ba206bd9984997188da92428649fb1d9901bc8d09"
+    },
+    {
+      "window": 8,
+      "first_episode": 814,
+      "episodes": 516,
+      "requests": 8058,
+      "nodes": 8246,
+      "max_context": 297059,
+      "input_tokens": 444760316,
+      "output_tokens": 5285300,
+      "sha256": "1fd45f155d12948fdf2c8bb4128f5782f4f8437ed6ada997deecf15d818de9bc"
+    },
+    {
+      "window": 9,
+      "first_episode": 1330,
+      "episodes": 97,
+      "requests": 1498,
+      "nodes": 1550,
+      "max_context": 212128,
+      "input_tokens": 74664836,
+      "output_tokens": 1112672,
+      "sha256": "49ad96636a0699d909cb10ac0127262719c6279a4e91374bfb5f4fe3ec781b80"
+    },
+    {
+      "window": 10,
+      "first_episode": 1427,
+      "episodes": 419,
+      "requests": 12296,
+      "nodes": 12540,
+      "max_context": 691589,
+      "input_tokens": 1068282733,
+      "output_tokens": 9064031,
+      "sha256": "7ea3a0d9e2cc63a11d31612ce025d8af9cf2adb301dab288c38c95d43ce70ce4"
+    },
+    {
+      "window": 11,
+      "first_episode": 1846,
+      "episodes": 229,
+      "requests": 6196,
+      "nodes": 6340,
+      "max_context": 405468,
+      "input_tokens": 531642486,
+      "output_tokens": 4602288,
+      "sha256": "949ff3e8612650d7cf2de011d9f7a04affe2d04cbd0c85c4d7de1a5b47646657"
+    },
+    {
+      "window": 12,
+      "first_episode": 2075,
+      "episodes": 587,
+      "requests": 19338,
+      "nodes": 19595,
+      "max_context": 930604,
+      "input_tokens": 1770993633,
+      "output_tokens": 18677979,
+      "sha256": "9b06256e204f42cb8cce38429b0b29ebe87aa29a4a034d2d95afa494d9946964"
+    },
+    {
+      "window": 13,
+      "first_episode": 2662,
+      "episodes": 194,
+      "requests": 5838,
+      "nodes": 5942,
+      "max_context": 444834,
+      "input_tokens": 573820274,
+      "output_tokens": 4626214,
+      "sha256": "9a39b2a03d043e0ef7620f80547a6f3c187ebbda37bfaedfb5a00fa82d7a4bb6"
+    },
+    {
+      "window": 14,
+      "first_episode": 2856,
+      "episodes": 52,
+      "requests": 688,
+      "nodes": 742,
+      "max_context": 202645,
+      "input_tokens": 24982597,
+      "output_tokens": 440555,
+      "sha256": "e93fd683905755e61f3e0405aedc18c03d6ebaa1b4a31e6429bcbcd7b26381db"
+    },
+    {
+      "window": 15,
+      "first_episode": 2908,
+      "episodes": 153,
+      "requests": 4138,
+      "nodes": 4224,
+      "max_context": 368858,
+      "input_tokens": 351440286,
+      "output_tokens": 2895212,
+      "sha256": "057a29939dd1e9305c09b88fc14839e2938c275da46cb1f411f934664100827f"
+    },
+    {
+      "window": 16,
+      "first_episode": 3061,
+      "episodes": 31,
+      "requests": 517,
+      "nodes": 537,
+      "max_context": 218386,
+      "input_tokens": 23911782,
+      "output_tokens": 535786,
+      "sha256": "ba3fd843d9a65afdb5fa85e71e523dd44db8feeadab1bb6bb07998ff39d8c010"
+    },
+    {
+      "window": 17,
+      "first_episode": 3092,
+      "episodes": 36,
+      "requests": 469,
+      "nodes": 484,
+      "max_context": 169228,
+      "input_tokens": 22710107,
+      "output_tokens": 318907,
+      "sha256": "d48319a6a2a96030c39fbff80c9b3e4f3ef16214a360eb41bf396a148cfbc527"
+    },
+    {
+      "window": 18,
+      "first_episode": 3128,
+      "episodes": 14,
+      "requests": 103,
+      "nodes": 110,
+      "max_context": 49442,
+      "input_tokens": 1768517,
+      "output_tokens": 51068,
+      "sha256": "59f90d7f885b3b37b0d1518ebffb665b1b7d6135aa8b7b6793351de3f1817ce8"
+    },
+    {
+      "window": 19,
+      "first_episode": 3142,
+      "episodes": 9,
+      "requests": 77,
+      "nodes": 80,
+      "max_context": 80184,
+      "input_tokens": 2439587,
+      "output_tokens": 45543,
+      "sha256": "f092d5fb7f2586a32a3dd2d3e02fc57a51853fa50390069515cf09af880453d0"
+    },
+    {
+      "window": 20,
+      "first_episode": 3151,
+      "episodes": 1512,
+      "requests": 38070,
+      "nodes": 38759,
+      "max_context": 439928,
+      "input_tokens": 2995212413,
+      "output_tokens": 27039112,
+      "sha256": "d76e2f87d8068e8e5ef56f9d013c580f6e786f1594cb2b71a02d304670b1b776"
+    },
+    {
+      "window": 21,
+      "first_episode": 4663,
+      "episodes": 227,
+      "requests": 3503,
+      "nodes": 3617,
+      "max_context": 215475,
+      "input_tokens": 184028948,
+      "output_tokens": 2144623,
+      "sha256": "99edfcab4c8fdcbca4a9d1333ae12f0973d77952df1e2de6ed5b1eb0f70d1ba1"
+    },
+    {
+      "window": 22,
+      "first_episode": 4890,
+      "episodes": 12,
+      "requests": 129,
+      "nodes": 136,
+      "max_context": 69010,
+      "input_tokens": 3597452,
+      "output_tokens": 96173,
+      "sha256": "6dcfe5fb2007059b12db430eb111a86e9d63330e0c8014aa3d69cf26489bc34d"
+    },
+    {
+      "window": 23,
+      "first_episode": 4902,
+      "episodes": 52,
+      "requests": 668,
+      "nodes": 692,
+      "max_context": 153933,
+      "input_tokens": 29855487,
+      "output_tokens": 493183,
+      "sha256": "28429c254d0f289ed56ad21f2342467fb3c8f5ecdf87152b9280c2486c19c34d"
+    },
+    {
+      "window": 24,
+      "first_episode": 4954,
+      "episodes": 4,
+      "requests": 38,
+      "nodes": 41,
+      "max_context": 61349,
+      "input_tokens": 1040661,
+      "output_tokens": 24179,
+      "sha256": "91f2c622a3bc2e1da979995f92df9714479054d71b89a84b0edb1c834fab1f58"
+    },
+    {
+      "window": 25,
+      "first_episode": 4958,
+      "episodes": 43,
+      "requests": 453,
+      "nodes": 468,
+      "max_context": 223582,
+      "input_tokens": 22322506,
+      "output_tokens": 349610,
+      "sha256": "0f7338780498689a9c6009feeea0c45025c14bced696b58e3b15aaf1a1b1cbaa"
+    }
+  ]
+}

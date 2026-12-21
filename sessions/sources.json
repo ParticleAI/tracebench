@@ -1,0 +1,42 @@
+[
+  {
+    "repo": "semianalysisai/cc-traces-weka-062126",
+    "revision": "23f152f6f0f9399a85901b89a6458def0ef16729",
+    "size": 1847151435,
+    "sha256": "29b6a19e751ff5230771519aab755f80a0f43a4ba9cf96b72d3a6a437ec99276",
+    "license": "apache-2.0",
+    "notices": []
+  },
+  {
+    "repo": "semianalysisai/cc-traces-weka-with-subagents-060826",
+    "revision": "6015f0e9321017b964e6dab6adce84aa1b792922",
+    "size": 1545485413,
+    "sha256": "4d37b9affdcaaa450d57d5898edbca1963e3a2fd83a67520b74c4f68f98a113e",
+    "license": "apache-2.0",
+    "notices": []
+  },
+  {
+    "repo": "semianalysisai/cc-traces-weka-with-subagents-060226-no-max-subagents",
+    "revision": "fa56fde147dd32ccb220d7f592e09167a42f09e8",
+    "size": 789354377,
+    "sha256": "bc3d648bd08e2711ad54a1567c7de4c56ae8c6b8514cb4f36c8a105eb6e2df4e",
+    "license": "apache-2.0",
+    "notices": []
+  },
+  {
+    "repo": "semianalysisai/cc-traces-weka-061326",
+    "revision": "c66d8fdaf812342a1464820f22f53ccdfcfaff3a",
+    "size": 805185439,
+    "sha256": "5c4190caf696f8e5915c9c99bc1f698010d6c08c0225095b7da813f6210a0b50",
+    "license": "apache-2.0",
+    "notices": []
+  },
+  {
+    "repo": "semianalysisai/cc-traces-weka-with-subagents-052726",
+    "revision": "7b8c23e09a708b1fa794ac31b4708b0267db9462",
+    "size": 2599017003,
+    "sha256": "76fc7c701eea313822eb9ddd286a0facb0e6c54431bb4d42d25bf4e50701f9a0",
+    "license": "apache-2.0",
+    "notices": []
+  }
+]

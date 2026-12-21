@@ -1,0 +1,30 @@
+# Keep local runs, credentials and scratch files out of this distribution.
+.env
+.env.*
+*.pem
+*.key
+*.json
+!manifest.json
+*.jsonl
+*.log
+*.zip
+*.csv
+results/
+.venv/
+__pycache__/
+*.pyc
+.DS_Store
+!editions/*.json
+!parallel/graphs.json
+!parallel/overlap.json
+!acceptance.json
+!sessions/index.json
+!sessions/sources.json
+!sessions/selection.json
+
+*.resume
+.tracebench-*.part
+
+# Public measurement evidence for the pinned paired study.
+!experiments/deepseek_1214/published/metrics.csv
+!experiments/deepseek_1214/published/records.zip
