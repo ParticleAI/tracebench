@@ -1,0 +1,32 @@
+TraceBench Agentic
+Copyright 2026 Unmetered Machines, Inc. (Particle AI)
+
+The Apache License, Version 2.0 covers the benchmark software, tests,
+documentation, bundled structural datasets, manifests and calibration
+profiles in this distribution. It does not grant rights in independent
+model weights, third-party services, or private source material.
+
+Modified third-party components distributed under Apache-2.0
+
+1. sessions/reference.json.gz contains a structural conversion of the
+   following public Claude Code trace datasets by SemiAnalysis (WEKA)
+   hosted at https://huggingface.co/datasets/semianalysisai/
+     cc-traces-weka-062126
+     cc-traces-weka-with-subagents-060826
+     cc-traces-weka-with-subagents-060226-no-max-subagents
+     cc-traces-weka-061326
+     cc-traces-weka-with-subagents-052726
+   Exact revisions and SHA-256 hashes appear in sessions/sources.json.
+   Particle selected and deduplicated multi-agent sessions, discarded
+   identifiers and original block labels, compressed the prefix trees and
+   derived dependency edges from recorded timing. These are reference data
+   from SemiAnalysis. They are separate from Particle's trace collection.
+
+2. acceptance.json is a numeric conversion of the SPEED-Bench coding
+   mean acceptance lengths from SemiAnalysisAI/InferenceX at commit
+   84ed8142e701f2ae4fe7ba7a3d16003bf328e1d6.
+   https://github.com/SemiAnalysisAI/InferenceX
+   Particle converted the tables to JSON, added lookup and engine setting
+   helpers and preserved the upstream collection run references.
+
+No endorsement of TraceBench or its results by these providers is implied.

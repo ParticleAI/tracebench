@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:">
+<title>TraceBench · Agentic</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f6f7;color:#142934;font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;--line:#dbe2e6;--muted:#486572}
+header{background:#112c35;color:white;display:flex;align-items:center;padding:17px max(4vw,20px);gap:14px;font-weight:640;font-size:18px}
+header svg{width:30px;height:30px}.divider{color:#96b3b9;font-size:15px;font-weight:460}
+main{max-width:1460px;margin:auto;padding:26px 4vw 52px}h1,h2,p{margin:0}h1{font-size:clamp(24px,3vw,34px);letter-spacing:-1px;line-height:1.2}h2{font-size:16px;font-weight:650;letter-spacing:-.3px}p,small,.muted{color:var(--muted)}
+.line{display:flex;align-items:center;gap:13px;flex-wrap:wrap}.push{margin-left:auto}button,select{font:inherit;color:inherit;cursor:pointer;background:#fff;border:1px solid #c7d4da;border-radius:7px;padding:7px 12px;max-width:100%}
+button:hover,select:hover{background:#e8f6f5}button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #0b9d97}
+.box,.kpi{background:white;border:1px solid var(--line);border-radius:12px;padding:20px;min-width:0}
+.grid{display:grid;grid-template-columns:minmax(0,2.1fr) minmax(310px,1fr);gap:16px;margin-bottom:16px}
+#kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:22px 0 16px}
+.kpi b{display:block;font-size:clamp(19px,2.5vw,29px);letter-spacing:-.8px;font-weight:620}
+.kpi span,small{font-size:12px;font-weight:540}.kpi span{color:#45626d}
+b,td,th,.numbers{font-variant-numeric:tabular-nums}#pill{font-size:12px;padding:4px 11px;border-radius:99px;background:#def1eb;color:#116759;font-weight:600}
+#pill.bad{background:#ffe4dc;color:#ac3c23}[hidden]{display:none!important}canvas{display:block;width:100%;height:322px}
+#hint{min-height:44px;margin-top:9px;font-size:12px}label{font-size:12px;color:var(--muted)}input{accent-color:#0d877c;vertical-align:middle;max-width:118px}
+#details{border-top:1px solid var(--line);padding:12px 0;min-height:44px;margin-top:12px;color:#2e4855;font-size:13px}
+table{width:100%;border-collapse:collapse;white-space:nowrap}td,th{text-align:right;border-bottom:1px solid #e7ecef;padding:11px 9px}td:first-child,th:first-child{text-align:left}th{font-size:11px;letter-spacing:.4px;color:#4a6370;text-transform:uppercase}td{font-size:13px}
+.scroll{overflow:auto;max-height:370px;margin-top:12px}#runs tbody tr{cursor:pointer}#runs tbody tr:hover,#runs .selected{background:#e6f4f2}#runs .selected td:first-child{color:#0b7468;font-weight:650}
+#runs thead th{position:sticky;top:0;background:white}#extra p{display:flex;justify-content:space-between;gap:15px;padding:8px 0;border-bottom:1px solid #e7ecef}#extra b{color:#142934}
+#extra{max-height:210px;overflow:auto;margin-top:12px}#extra:empty{display:none}#foot{margin-top:16px;font-size:12px}#swatch{display:inline-block;width:70px;height:8px;border-radius:3px;background:linear-gradient(90deg,#bbe6df,#168e80,#26446c)}
+@media(max-width:900px){.grid{grid-template-columns:1fr}#kpis{grid-template-columns:1fr 1fr}.box,.kpi{padding:14px}header{font-size:16px}.divider{font-size:13px}.push{margin-left:0}}
+</style></head>
+<body>
+<header><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 6h13v7h13M3 16h7v10h19M22 13v6h7" stroke="#57dfc5" stroke-width="3" fill="none"/><circle cx="3" cy="6" r="2" fill="white"/><circle cx="3" cy="16" r="2" fill="white"/></svg>TraceBench<span class="divider">/ Agentic</span><span style="margin-left:auto;font:12px monospace;color:#b2d7db">LOCAL REPORT</span></header>
+<main>
+<div class="line"><h1 id="title">Workload explorer</h1><span id="pill"></span>
+<div class="line push"><label for="choose">View</label><select id="choose" aria-label="Select run"></select><button id="next">Next →</button></div></div>
+<p id="hint"></p>
+<div id="kpis"></div>
+<div class="grid">
+<section class="box"><div class="line"><h2 id="chartTitle"></h2><select id="metric" class="push" aria-label="Choose chart"></select></div>
+<div class="line" style="min-height:52px"><small id="legend"></small><span id="swatch"></span><label id="offsetLabel" class="push">Scroll lanes <input id="offset" type="range" min="0" value="0" step="1"></label></div>
+<canvas id="plot" aria-label="Interactive swimlane plot"></canvas><div id="details" role="status"></div></section>
+<section class="box"><h2 id="statTitle">Percentiles</h2><div class="scroll"><table id="quantiles"></table></div><div id="extra"></div><p style="margin-top:14px;font-size:12px" id="note"></p></section>
+</div>
+<section class="box"><div class="line"><h2 id="listTitle">All windows</h2><button class="push" id="sort">Sort by volume ↓</button></div>
+<div class="scroll"><table id="runs"></table></div></section>
+<p id="foot">Generated offline by TraceBench. No external scripts or network requests. Missing values are shown as —.</p>
+</main>
+<script>
+"use strict";
+const records=/*RECORDS*/[];
+const el=id=>document.getElementById(id);
+const fmt=n=>typeof n==="number"?n.toLocaleString("en-US",{maximumFractionDigits:3}):"—";
+const text=(id,value)=>el(id).textContent=value;
+const element=(tag,parent,value)=>{const x=document.createElement(tag);parent.append(x);if(value!==undefined)x.textContent=value;return x};
+const percentile=(x,p)=>x.stats[p][2];
+const table=(id,labels,rows)=>{const box=el(id);box.replaceChildren();let header=element("tr",element("thead",box));labels.forEach(k=>element("th",header,k));
+let body=element("tbody",box);return rows.map(r=>{let t=element("tr",body);r.forEach(x=>element("td",t,x));return t})};
+let current=0,descending=false,marks=[],lanes=[],maxX=1,items=0;
+const canvas=el("plot");
+function show(index){
+ current=index;el("choose").value=index;const d=records[index];const data=d.mode==="corpus";const repeated=d.mode==="trials"; const frontier=!!d.curve;
+ text("title",frontier?"Capacity frontier":data?"Workload explorer":"Performance explorer");
+ text("pill",data?"Recorded workload":(d.valid?"Valid · ":"Invalid · ")+d.mode);
+ el("pill").className=d.valid?"":"bad";
+ text("hint",frontier?"Each point is a concurrency level. Higher throughput and lower p90 token latency are better. Select a level below for details.":data?"Each row is a real episode. Select a window, then hover over a turn to inspect its token demand and preceding gap.":"Each row is a client or episode. Inspect measured dispatches, latency distributions and optional server counters. Compare equivalent settings only.");
+ el("kpis").replaceChildren();
+ const pairs=frontier?[["Tested levels",d.count],["Eligible levels",d.lanes],["Peak tokens/s",d.rate],["Pareto levels",d.curve.filter(p=>p[3]).length]]:data?[["Episodes",d.lanes],["Requests",d.count],["Input tokens",d.inputs],["Output tokens",d.outputs]]:
+ [[repeated?"Trials":"Requests",d.count],["Output tokens/s",d.rate],["p95 TTFT · ms",percentile(d,0)],["p95 TPOT · ms",percentile(d,1)]];
+ for(const [k,v] of pairs){const p=element("div",el("kpis"));p.className="kpi";element("span",p,k);element("b",p,fmt(v))}
+ const h=data?["Quantile","Input","Output","Gap · ms"]:["Quantile","TTFT","TPOT","Request"];
+ table("quantiles",h,["p50","p90","p95","p99","max"].map((t,j)=>[t,...d.stats.map(r=>fmt(r[j]))]));
+ if(frontier)table("quantiles",["Level","Tok/s","p90 ms","Pareto"],d.curve.map(([n,r,t,b])=>[n,fmt(r),fmt(t),b?"Yes":"—"]));
+ text("statTitle",frontier?"Eligible levels":data?"Token and delay distribution":"Latency · milliseconds");
+ text("note",data?"Durations are client gaps after the preceding response. The horizontal axis shows turn order, not wall time.":repeated?"Intervals use whole trials as the sampling unit. Results with fewer than three valid trials omit intervals.":"Missing rates can indicate uncertain boundary counts. Review validity, token bounds and TPOT coverage before ranking runs.");
+ el("extra").replaceChildren();
+ for(const [k,v,a,b] of d.extra){let p=element("p",el("extra"));element("span",p,k.replaceAll("_"," "));element("b",p,fmt(v)+(a!=null?" ["+fmt(a)+", "+fmt(b)+"]":""))}
+ let m=el("metric");m.replaceChildren();
+ let options=data?["Input tokens","Output tokens","Gap in ms"]:["Response time","TTFT in ms","Call type"];
+ if(!d.rows.length)options=[frontier?"Throughput vs p90 TPOT":"Summary"];
+ options.concat(d.series.map(r=>r[0])).forEach((t,i)=>{element("option",m,t).value=i});
+ const ids=Array.from(new Set(d.rows.map(r=>r[0]))).sort((a,b)=>a-b);
+ lanes=ids.map(()=>[]);let rank=new Map(ids.map((n,i)=>[n,i]));maxX=1;
+ for(let row of d.rows){lanes[rank.get(row[0])].push(row);maxX=Math.max(maxX,row[2])}
+ el("offset").max=Math.max(0,lanes.length-32);el("offset").value=0;
+ text("listTitle",data?"All windows":"Comparison");
+ renderList();draw()
+}
+function renderList(){
+ const data=records[current].mode==="corpus";let ids=records.map((_,i)=>i);
+ if(descending)ids.sort((i,j)=>records[j].count-records[i].count);
+ const rows=ids.map(i=>{const d=records[i];return data?[d.label,fmt(d.lanes),fmt(d.count),fmt(d.inputs),fmt(d.outputs),fmt(percentile(d,0))]:
+ [d.label,d.mode,d.valid?"Valid":"Invalid",fmt(d.count),fmt(d.rate),fmt(percentile(d,0)),fmt(percentile(d,1))]});
+ const lines=table("runs",data?["Window","Episodes","Calls","Input tokens","Output tokens","p95 input"]:
+ ["View","Mode","Status","Count","Output tok/s","p95 TTFT","p95 TPOT"],rows);
+ lines.forEach((line,j)=>{const i=ids[j];line.className=i===current?"selected":"";line.tabIndex=0;line.onclick=()=>show(i);
+ line.onkeydown=e=>{if(e.key==="Enter")show(i)}})
+}
+function draw(){
+ const d=records[current], data=d.mode==="corpus",option=+el("metric").value;
+ const ctx=canvas.getContext("2d"),w=canvas.clientWidth,h=canvas.clientHeight,scale=window.devicePixelRatio||1;
+ canvas.width=Math.round(w*scale);canvas.height=Math.round(h*scale);ctx.scale(scale,scale);
+ ctx.font="11px -apple-system, sans-serif";ctx.fillStyle="#44606b";marks=[];
+ const left=52,bottom=h-24,across=w-left-7;
+ const band=lanes.length&&option<3;el("offsetLabel").hidden=!band||lanes.length<=32;el("swatch").hidden=!band;
+ const off=+el("offset").value,visible=lanes.slice(off,off+32);
+ text("details",band?"Point to a request to inspect it.":"Values correspond to this result only.");
+ text("chartTitle",band?(data?"Episode turns":"Request timeline"):el("metric").selectedOptions[0].textContent.replaceAll("_"," "));
+ if(d.curve){
+  text("legend","Green points are nondominated · gray points are dominated");
+  const maxT=Math.max(...d.curve.map(p=>p[2]))*1.15||1, maxR=Math.max(...d.curve.map(p=>p[1]))*1.12||1;
+  const X=t=>left+t/maxT*across, Y=r=>bottom-r/maxR*(bottom-10);
+  ctx.textAlign="right";ctx.strokeStyle="#d9e3e5";
+  for(let i=0;i<=4;i++){ctx.beginPath();ctx.moveTo(left,Y(maxR*i/4));ctx.lineTo(left+across,Y(maxR*i/4));ctx.stroke();ctx.fillText(fmt(Math.round(maxR*i/4)),left-6,Y(maxR*i/4)+4)}
+  ctx.textAlign="left";ctx.fillText("Output tokens/s",left,9);ctx.fillText("p90 ms per token",w-105,h-1);
+  for(let i=0;i<5;i++)ctx.fillText(fmt(maxT*i/5),X(maxT*i/5),bottom+13);
+  ctx.beginPath();ctx.strokeStyle="#158d80";ctx.lineWidth=2;
+  for(let [n,r,t] of d.curve.filter(v=>v[3]).sort((a,b)=>a[2]-b[2]))ctx.lineTo(X(t),Y(r));ctx.stroke();
+  for(let [n,r,t,on] of d.curve){ctx.beginPath();ctx.arc(X(t),Y(r),5,0,Math.PI*2);ctx.fillStyle=on?"#108879":"#94a6b1";ctx.fill();ctx.fillStyle="#203c4b";ctx.fillText(n,X(t)+7,Y(r)-5)}
+  text("details","Only valid levels with an exact output rate and full decode-latency coverage enter the frontier.");return
+ }
+ if(!band){
+  const s=d.series[option-(d.rows.length?3:1)];
+  if(!s){
+   const v=d.extra.slice(0,10);text("legend","Individual metrics use different units");
+   v.forEach(([label,num,a,b],i)=>{ctx.fillStyle="#224351";ctx.fillText(label.replaceAll("_"," "),5,22+i*29);
+    ctx.textAlign="right";ctx.fillText(fmt(num)+(a!=null?"  ["+fmt(a)+", "+fmt(b)+"]":""),w-5,22+i*29);ctx.textAlign="left"});
+   if(!v.length)ctx.fillText("No eligible trial measurements",10,30);return
+  }
+  const pts=s[1],hi=pts.reduce((v,a)=>Math.max(v,a[1]),1),t=Math.max(1,pts.at(-1)[0]);text("legend","Elapsed seconds · peak "+fmt(hi));
+  ctx.strokeStyle="#0b847b";ctx.lineWidth=2;ctx.beginPath();
+  pts.forEach(([x,y])=>ctx.lineTo(left+x/t*across,bottom-y/hi*(bottom-10)));ctx.stroke();
+  ctx.fillText(fmt(hi),1,17);ctx.fillText(fmt(t)+" s",w-60,h-3);return
+ }
+ const measure=r=>data?r[3+option]:option===0?(r[2]-r[1])*1000:option===1?r[5]:r[6];
+ let peak=1;for(let list of lanes)for(let r of list)peak=Math.max(peak,measure(r)||0);
+ text("legend",!data&&option===2?"Main / joined / background / auxiliary":"0 to "+fmt(peak)+" · color scale");
+ const dy=(bottom-4)/visible.length;
+ for(let i=0;i<visible.length;i++){
+  const y=2+i*dy;ctx.fillStyle=i%2?"#eff4f5":"#f7f9fa";ctx.fillRect(left,y,across,dy);
+  ctx.fillStyle="#526c77";if(i%Math.ceil(13/dy)===0)ctx.fillText(String(visible[i][0][0]),3,y+dy*.5+4);
+  for(let r of visible[i]){
+   const x=left+across*r[1]/maxX,len=Math.max(1.8,across*(r[2]-r[1])/maxX-1);
+   const v=measure(r);ctx.fillStyle=!r[7]?"#d34f36":!data&&option===2?["#168e80","#355c9a","#c97d1a","#87528a"][v]:"hsl("+(169+37*(v/peak))+",53%,"+(83-55*Math.sqrt(v/peak))+"%)";
+   ctx.fillRect(x,y+1,len,Math.max(2,dy-2));marks.push([x,y,len,dy,r])
+  }
+ }
+ for(let i=0;i<=4;i++){ctx.textAlign=i===4?"right":"left";ctx.fillStyle="#46606b";ctx.fillText(fmt(data?Math.round(maxX*i/4):Math.round(maxX*i)/4)+(data?"":"s"),left+across*i/4,h-4)}
+ ctx.textAlign="left"
+}
+canvas.onpointermove=e=>{let x=e.offsetX,y=e.offsetY;const hit=marks.find(([a,b,w,h])=>x>=a&&x<a+w&&y>=b&&y<b+h);
+ if(hit){const r=hit[4],data=records[current].mode==="corpus";text("details",(data?"Episode ":"Client ")+r[0]+(data?" · turn "+(r[1]+1):" · "+fmt(r[1])+"–"+fmt(r[2])+" s")+" · input "+fmt(r[3])+" · output "+fmt(r[4])+(data?" · gap ":" · TTFT ")+fmt(r[5])+" ms"+(r[7]?"":" · failed"))}};
+el("choose").onchange=e=>show(+e.target.value);el("next").onclick=()=>show((current+1)%records.length);
+el("offset").oninput=draw;el("metric").onchange=draw;el("sort").onclick=()=>{descending=!descending;text("sort",descending?"Original order":"Sort by volume ↓");renderList()};
+records.forEach((d,i)=>element("option",el("choose"),d.label).value=i);
+window.addEventListener("resize",draw);if(records.length)show(0);
+</script></body></html>
