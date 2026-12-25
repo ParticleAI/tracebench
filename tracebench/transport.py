@@ -81,12 +81,27 @@ def tokenizer_target(args, token):
             token, getattr(args, "host", None), args.model)
 
 
-def probe_count(fetch_fn, args, token, payload, *, manual=False, meter=None):
-    url, auth, host, model = tokenizer_target(args, token)
-    body = json.dumps(dict(payload, model=model), separators=(",", ":")).encode()
-    if meter is not None:
-        meter["bytes"] = len(body)
-    raw = fetch_fn(url, "/tokenize", body=body, token=auth, host=host, manual_overhead=manual)
+CHAT_INPUT_TOKENS = "/v1/chat/completions/input_tokens"
+
+
+def chat_input_tokens_target(args, token):
+    """Same-origin llama.cpp-style chat token counter, or None when it does not apply.
+
+    An explicit --tokenizer-url keeps the documented /tokenize contract.
+    """
+    if getattr(args, "tokenizer_url", None) is not None:
+        return None
+    parts = parse_endpoint(args.endpoint)
+    if parts.path.endswith("/v1/chat/completions"):
+        path = parts.path + "/input_tokens"
+    elif parts.path.endswith("/v1/responses"):
+        path = parts.path[:-len("/v1/responses")] + CHAT_INPUT_TOKENS
+    else:
+        return None
+    return (parts._replace(path=path).geturl(), token, getattr(args, "host", None))
+
+
+def _tokenize_count(raw, args, model):
     try:
         info = json.loads(raw)
     except (ValueError, RecursionError):
@@ -99,6 +114,40 @@ def probe_count(fetch_fn, args, token, payload, *, manual=False, meter=None):
     if getattr(args, "tokenizer_url", None) and "model" in info:
         require(info["model"] == model, "invalid tokenizer model. Check the model selector")
     return info["count"]
+
+
+def _input_tokens_count(raw):
+    try:
+        info = json.loads(raw)
+    except (ValueError, RecursionError):
+        raise ValueError("invalid tokenizer response") from None
+    require(isinstance(info, dict) and type(info.get("input_tokens")) is int and info["input_tokens"] > 0,
+            "invalid tokenizer count")
+    return info["input_tokens"]
+
+
+def probe_count(fetch_fn, args, token, payload, *, manual=False, meter=None):
+    url, auth, host, model = tokenizer_target(args, token)
+    body = json.dumps(dict(payload, model=model), separators=(",", ":")).encode()
+    if meter is not None:
+        meter["bytes"] = len(body)
+    try:
+        raw = fetch_fn(url, "/tokenize", body=body, token=auth, host=host, manual_overhead=manual)
+        return _tokenize_count(raw, args, model)
+    except ValueError as error:
+        # llama.cpp answers /tokenize with {"tokens": [...]} and no count, and some
+        # chat servers have no /tokenize at all. Its chat counter includes the template.
+        reason = str(error)
+        fallback = chat_input_tokens_target(args, token)
+        if fallback is None or not (reason.startswith("auxiliary endpoint /tokenize")
+                                    or reason in ("invalid tokenizer count", "invalid tokenizer response")):
+            raise
+        alt_url, alt_auth, alt_host = fallback
+        try:
+            alt = fetch_fn(alt_url, "/input_tokens", body=body, token=alt_auth, host=alt_host)
+            return _input_tokens_count(alt)
+        except ValueError:
+            raise error from None
 
 
 def host_header(target, host):

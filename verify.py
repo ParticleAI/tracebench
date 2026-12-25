@@ -36,7 +36,7 @@ def inventory():
         "transport.py", "trials.py", "validation.py", "workload.py",
     ))
     names.update("tests/" + name for name in (
-        "__init__.py", "test_benchmark.py", "test_capacity.py", "test_cli.py", "test_editions.py",
+        "__init__.py", "test_benchmark.py", "test_capacity.py", "test_chat_input_tokens.py", "test_cli.py", "test_editions.py",
         "test_fidelity.py", "test_glm.py", "test_integrity.py", "test_layout.py", "test_mixed.py",
         "test_operations.py", "test_parallel.py", "test_precision.py", "test_rebalance.py",
         "test_release.py", "test_responses.py", "test_scoring.py",
